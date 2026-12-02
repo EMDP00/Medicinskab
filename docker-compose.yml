@@ -9,20 +9,7 @@ services:
       MARIADB_PASSWORD: ${DB_PASSWORD}
     volumes:
       - db_data:/var/lib/mysql
-
-  php:
-    build: ./php
-    restart: unless-stopped
-    volumes:
-      - ./app:/var/www/html
-      - /mnt/media:/var/www/media
-    environment:
-      DB_HOST: db
-      DB_NAME: ${DB_NAME}
-      DB_USER: ${DB_USER}
-      DB_PASSWORD: ${DB_PASSWORD}
-    depends_on:
-      - db
+      - ./database.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
 
   nginx:
     image: nginx:1.27
@@ -32,7 +19,6 @@ services:
     volumes:
       - ./app:/var/www/html
       - ./nginx/default.conf:/etc/nginx/conf.d/default.conf
-      - /mnt/media:/var/www/media:ro
     depends_on:
       - api
 
@@ -43,37 +29,9 @@ services:
       - db
     environment:
       DB_HOST: db
-      DB_NAME: medskab
-      DB_USER: medskab
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
       DB_PASSWORD: ${DB_PASSWORD}
-
-  varnish:
-    hostname: varnish
-    image: varnish:7.5
-    restart: unless-stopped
-    ports:
-      - "80:80"
-    volumes:
-      - ./varnish/default.vcl:/etc/varnish/default.vcl
-      - varnish_shm:/var/lib/varnish
-    depends_on:
-      - nginx
-
-  varnish-exporter:
-    hostname: varnish
-    image: jlcox1970/prometheus-varnish-exporter:7.5.0-1
-    command:
-      - -n
-      - /var/lib/varnish/varnishd
-    container_name: varnish-exporter
-    restart: unless-stopped
-    pid: "service:varnish"
-    volumes:
-      - varnish_shm:/var/lib/varnish
-    depends_on:
-      - varnish
-    expose:
-      - "9131"
 
   node-exporter:
     image: prom/node-exporter:v1.8.2
@@ -118,7 +76,7 @@ services:
     depends_on:
       - prometheus
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
 
   mqtt:
     image: eclipse-mosquitto:2
@@ -144,5 +102,4 @@ volumes:
   db_data:
   prometheus_data:
   grafana_data:
-  varnish_shm:
   mosquitto_data:

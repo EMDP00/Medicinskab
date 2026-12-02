@@ -3,3 +3,9 @@ node_modules/
 test-results/
 playwright-report/
 mosquitto/config/passwordfile
+mosquitto/config/certs/
+*.key
+*.pem
+*.csr
+*.srl
+__pycache__/
