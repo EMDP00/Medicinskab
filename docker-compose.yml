@@ -27,12 +27,25 @@ services:
   nginx:
     image: nginx:1.27
     restart: unless-stopped
+    ports:
+      - "80:80"
     volumes:
       - ./app:/var/www/html
       - ./nginx/default.conf:/etc/nginx/conf.d/default.conf
       - /mnt/media:/var/www/media:ro
     depends_on:
-      - php
+      - api
+
+  api:
+    build: ./server/api
+    restart: unless-stopped
+    depends_on:
+      - db
+    environment:
+      DB_HOST: db
+      DB_NAME: medskab
+      DB_USER: medskab
+      DB_PASSWORD: ${DB_PASSWORD}
 
   varnish:
     hostname: varnish
