@@ -117,6 +117,16 @@ services:
     ports:
       - "1883:1883"
 
+  scan-handler:
+    build: ./server/scan_handler
+    restart: unless-stopped
+    depends_on:
+      - mqtt
+    environment:
+      MQTT_HOST: mqtt
+      MQTT_USER: server
+      MQTT_PASSWORD: ${MQTT_SERVER_PASSWORD}
+
 volumes:
   db_data:
   prometheus_data:

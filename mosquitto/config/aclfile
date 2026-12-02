@@ -1,0 +1,11 @@
+user pi-bridge
+topic write medicinskab/scan
+topic write medicinskab/klima
+topic write medicinskab/events
+topic read medicinskab/svar
+topic read medicinskab/config/#
+
+user server
+topic read medicinskab/#
+topic write medicinskab/svar
+topic write medicinskab/config/#
