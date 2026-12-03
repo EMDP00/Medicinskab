@@ -1,0 +1,3 @@
+- aclfile skal ejes af 1883:1883, ellers kan mqtt ikke starte
+- database.sql kører kun på tom db_data-volume
+- passwordfile og aclfile er ikke i repoet (se aclfile.example)
