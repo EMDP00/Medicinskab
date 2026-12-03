@@ -9,3 +9,4 @@ mosquitto/config/certs/
 *.csr
 *.srl
 __pycache__/
+mosquitto/config/aclfile
