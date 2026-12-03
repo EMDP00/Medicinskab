@@ -1,3 +1,6 @@
 - aclfile skal ejes af 1883:1883, ellers kan mqtt ikke starte
 - database.sql kører kun på tom db_data-volume
 - passwordfile og aclfile er ikke i repoet (se aclfile.example)
+- pi.crt udstedet med CA'en ~/medskab-ca, når pi har fast IP, skal stå i SAN
+- Domænelabel er medskab-lek i regionen swedencentral
+- cloud-init skal oprette aclfile fra aclfile.example
