@@ -10,3 +10,9 @@ mosquitto/config/certs/
 *.srl
 __pycache__/
 mosquitto/config/aclfile
+.terraform/
+*.tfstate
+*.tfstate.*
+terraform.tfvars
+*.auto.tfvars
+secrets/

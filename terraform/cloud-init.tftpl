@@ -3,34 +3,38 @@ package_update: true
 packages:
   - docker.io
   - docker-compose-v2
+  - git
 
 write_files:
-  - path: /opt/lamp/docker-compose.yml
+  - path: /opt/secrets/.env
     encoding: b64
-    content: ${docker_compose_b64}
-  - path: /opt/lamp/.env
-    encoding: b64
+    permissions: "0600"
     content: ${env_b64}
-  - path: /opt/lamp/app/index.php
+  - path: /opt/secrets/passwordfile
     encoding: b64
-    content: ${app_index_b64}
-  - path: /opt/lamp/nginx/default.conf
+    permissions: "0600"
+    content: ${passwordfile_b64}
+  - path: /opt/secrets/ca.crt
     encoding: b64
-    content: ${nginx_conf_b64}
-  - path: /opt/lamp/php/Dockerfile
+    permissions: "0644"
+    content: ${ca_crt_b64}
+  - path: /opt/secrets/server.crt
     encoding: b64
-    content: ${php_dockerfile_b64}
-  - path: /opt/lamp/varnish/default.vcl
+    permissions: "0644"
+    content: ${server_crt_b64}
+  - path: /opt/secrets/server.key
     encoding: b64
-    content: ${varnish_vcl_b64}
+    permissions: "0600"
+    content: ${server_key_b64}
 
 runcmd:
-  - mkdir -p /mnt/media
-  - if ! blkid /dev/disk/by-lun/10; then mkfs.ext4 /dev/disk/by-lun/10; fi
-  - mount /dev/disk/by-lun/10 /mnt/media
-  - echo "/dev/disk/by-lun/10  /mnt/media  ext4  defaults,nofail  0  2" >> /etc/fstab
-  - chown -R 33:33 /mnt/media
-  - systemctl enable docker
-  - systemctl start docker
-  - cd /opt/lamp && docker compose up -d --build
-
+  - systemctl enable --now docker
+  - git clone --depth 1 --branch v0.1 https://github.com/EMDP00/Medicinskab.git /opt/medskab
+  - cp /opt/secrets/.env /opt/medskab/.env
+  - cp /opt/medskab/mosquitto/config/aclfile.example /opt/medskab/mosquitto/config/aclfile
+  - cp /opt/secrets/passwordfile /opt/medskab/mosquitto/config/passwordfile
+  - mkdir -p /opt/medskab/mosquitto/config/certs
+  - cp /opt/secrets/ca.crt /opt/secrets/server.crt /opt/secrets/server.key /opt/medskab/mosquitto/config/certs/
+  - chown 1883:1883 /opt/medskab/mosquitto/config/aclfile /opt/medskab/mosquitto/config/passwordfile /opt/medskab/mosquitto/config/certs/server.key
+  - chmod 600 /opt/medskab/mosquitto/config/aclfile /opt/medskab/mosquitto/config/passwordfile /opt/medskab/mosquitto/config/certs/server.key
+  - cd /opt/medskab && docker compose up -d --build mqtt db scan-handler
