@@ -87,15 +87,21 @@ services:
       - mosquitto_data:/mosquitto/data
     ports:
       - "8883:8883"
+
   scan-handler:
     build: ./server/scan_handler
     restart: unless-stopped
     depends_on:
       - mqtt
+      - db
     environment:
       MQTT_HOST: mqtt
       MQTT_USER: server
       MQTT_PASSWORD: ${MQTT_SERVER_PASSWORD}
+      DB_HOST: db
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
 
 volumes:
   db_data:

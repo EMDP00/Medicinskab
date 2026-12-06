@@ -1,15 +1,9 @@
 
-CREATE DATABASE IF NOT EXISTS medskab
-CHARACTER SET utf8mb4
-COLLATE utf8mb4_unicode_ci;
-
-USE medskab;
-
 -- Brugere
 CREATE TABLE IF NOT EXISTS users (
     id INT AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(150) NOT NULL,
-    pin_hash VARCHAR(255) NOT NULL,
+    pin_hash VARCHAR(255) NULL,
     active BOOLEAN DEFAULT TRUE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
@@ -55,14 +49,20 @@ CREATE TABLE IF NOT EXISTS inventory (
     FOREIGN KEY (medication_id) REFERENCES medications(id)
 );
 
--- Adgangslog
+-- Adgangslog: ét scan = én række.
+-- Brugeren findes via card_uid -> rfid_cards -> users.
+-- scan_id er UNIQUE, så et scan, som ESP32 sender igen, kun logges én gang.
 CREATE TABLE IF NOT EXISTS access_logs (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    user_id INT,
-    card_uid VARCHAR(100),
+    scan_id VARCHAR(64) NOT NULL UNIQUE,
+    cabinet_id INT NULL,
+    card_uid VARCHAR(100) NOT NULL,
     granted BOOLEAN NOT NULL,
+    source ENUM('server', 'pi') NOT NULL DEFAULT 'server',
+    offline BOOLEAN NOT NULL DEFAULT FALSE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (user_id) REFERENCES users(id)
+    INDEX idx_access_card (card_uid),
+    FOREIGN KEY (cabinet_id) REFERENCES cabinets(id)
 );
 
 -- Medicinudtagninger
@@ -95,3 +95,17 @@ CREATE TABLE IF NOT EXISTS events (
     description TEXT,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
+
+-- Testdata: ét skab og de tre testkort fra serverguiden.
+INSERT INTO cabinets (id, name, location) VALUES
+    (1, 'Medicinskab 1', 'Demo');
+
+INSERT INTO users (id, name) VALUES
+    (1, 'Testbruger 1'),
+    (2, 'Testbruger 2'),
+    (3, 'Testbruger 3');
+
+INSERT INTO rfid_cards (user_id, card_uid) VALUES
+    (1, '01:02:03:04'),
+    (2, '11:22:33:44'),
+    (3, 'C0:FF:EE:99');
