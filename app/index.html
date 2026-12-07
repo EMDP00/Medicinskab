@@ -2,10 +2,112 @@
 <html lang="da">
 <head>
   <meta charset="UTF-8">
-  <title>Medicinskab</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Medicinskab – log</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 2rem; color: #1f2933; background: #f7f8fa; }
+    h1 { margin-bottom: 0.2rem; }
+    .status { color: #616e7c; margin-bottom: 2rem; }
+    section { background: #fff; border-radius: 8px; padding: 1rem 1.5rem; margin-bottom: 2rem; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: 0.5rem; border-bottom: 1px solid #e4e7eb; }
+    th { font-size: 0.85rem; color: #616e7c; text-transform: uppercase; }
+    .ja { color: #18794e; font-weight: 600; }
+    .nej { color: #c62828; font-weight: 600; }
+    .tom { color: #9aa5b1; font-style: italic; }
+    .ukendt { color: #c62828; }
+  </style>
 </head>
 <body>
   <h1>Medicinskab</h1>
-  <p>Siden er under udvikling.</p>
+  <p class="status" id="status">Henter data…</p>
+
+  <section>
+    <h2>Udtagninger – hvem har taget hvad</h2>
+    <table>
+      <thead><tr><th>Tid</th><th>Bruger</th><th>Medicin</th><th>Antal</th><th>Kamera bekræftet</th><th>Skab</th></tr></thead>
+      <tbody id="udtagninger"></tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>Adgangslog – hvem har åbnet skabet</h2>
+    <table>
+      <thead><tr><th>Tid</th><th>Bruger</th><th>Kort</th><th>Adgang</th><th>Kilde</th><th>Skab</th></tr></thead>
+      <tbody id="adgang"></tbody>
+    </table>
+  </section>
+
+  <script>
+    // Alle værdier sættes med textContent, så data fra databasen aldrig tolkes som HTML.
+    function celle(tekst, klasse) {
+      const td = document.createElement("td");
+      td.textContent = tekst;
+      if (klasse) td.className = klasse;
+      return td;
+    }
+
+    function tid(iso) {
+      return new Date(iso).toLocaleString("da-DK", { timeZone: "Europe/Copenhagen" });
+    }
+
+    function janej(v) {
+      return celle(v ? "Ja" : "Nej", v ? "ja" : "nej");
+    }
+
+    function udfyld(id, rows, kolonner, tomTekst) {
+      const tbody = document.getElementById(id);
+      tbody.replaceChildren();
+      if (rows.length === 0) {
+        const tr = document.createElement("tr");
+        const td = celle(tomTekst, "tom");
+        td.colSpan = kolonner;
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+        return;
+      }
+      for (const r of rows) tbody.appendChild(r);
+    }
+
+    async function hent(url) {
+      const svar = await fetch(url);
+      if (!svar.ok) throw new Error(url + " svarede " + svar.status);
+      return svar.json();
+    }
+
+    async function opdater() {
+      try {
+        const [udtagninger, adgang] = await Promise.all([
+          hent("/api/udtagninger?limit=100"),
+          hent("/api/adgang?limit=100"),
+        ]);
+
+        udfyld("udtagninger", udtagninger.map(u => {
+          const tr = document.createElement("tr");
+          tr.append(celle(tid(u.tid)), celle(u.bruger), celle(u.medicin),
+                    celle(u.antal + " " + u.enhed), janej(u.kamera_bekraeftet), celle(u.skab));
+          return tr;
+        }), 6, "Ingen udtagninger registreret endnu.");
+
+        udfyld("adgang", adgang.map(a => {
+          const tr = document.createElement("tr");
+          tr.append(celle(tid(a.tid)),
+                    a.bruger ? celle(a.bruger) : celle("Ukendt kort", "ukendt"),
+                    celle(a.kort), janej(a.adgang),
+                    celle(a.kilde + (a.offline ? " (offline)" : "")),
+                    celle(a.skab || "–"));
+          return tr;
+        }), 6, "Ingen scanninger endnu.");
+
+        document.getElementById("status").textContent =
+          "Opdateret " + new Date().toLocaleTimeString("da-DK") + " · opdateres hvert 10. sekund";
+      } catch (fejl) {
+        document.getElementById("status").textContent = "Kunne ikke hente data: " + fejl.message;
+      }
+    }
+
+    opdater();
+    setInterval(opdater, 10000);
+  </script>
 </body>
 </html>
