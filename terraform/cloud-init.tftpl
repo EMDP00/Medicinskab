@@ -26,6 +26,10 @@ write_files:
     encoding: b64
     permissions: "0600"
     content: ${server_key_b64}
+  - path: /opt/secrets/htpasswd
+    encoding: b64
+    permissions: "0644"
+    content: ${htpasswd_b64}
 
 runcmd:
   - systemctl enable --now docker
@@ -35,6 +39,7 @@ runcmd:
   - cp /opt/secrets/passwordfile /opt/medskab/mosquitto/config/passwordfile
   - mkdir -p /opt/medskab/mosquitto/config/certs
   - cp /opt/secrets/ca.crt /opt/secrets/server.crt /opt/secrets/server.key /opt/medskab/mosquitto/config/certs/
+  - cp /opt/secrets/htpasswd /opt/medskab/nginx/htpasswd
   - chown 1883:1883 /opt/medskab/mosquitto/config/aclfile /opt/medskab/mosquitto/config/passwordfile /opt/medskab/mosquitto/config/certs/server.key
   - chmod 600 /opt/medskab/mosquitto/config/aclfile /opt/medskab/mosquitto/config/passwordfile /opt/medskab/mosquitto/config/certs/server.key
   - cd /opt/medskab && docker compose up -d --build mqtt db scan-handler api nginx

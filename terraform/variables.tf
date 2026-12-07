@@ -20,6 +20,6 @@ variable "dns_label" {
 }
 
 variable "secrets_dir" {
-  description = "Mappe uden for git med .env, passwordfile, ca.crt, server.crt og server.key."
+  description = "Mappe uden for git med .env, passwordfile, htpasswd, ca.crt, server.crt og server.key."
   type        = string
 }

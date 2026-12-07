@@ -16,9 +16,14 @@ services:
     restart: unless-stopped
     ports:
       - "80:80"
+      - "443:443"
     volumes:
-      - ./app:/var/www/html
-      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf
+      - ./app:/var/www/html:ro
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      # htpasswd og certifikaterne er ikke i git (se README)
+      - ./nginx/htpasswd:/etc/nginx/htpasswd:ro
+      - ./mosquitto/config/certs/server.crt:/etc/nginx/certs/server.crt:ro
+      - ./mosquitto/config/certs/server.key:/etc/nginx/certs/server.key:ro
     depends_on:
       - api
 
