@@ -53,8 +53,7 @@ Tables: `users`, `rfid_cards`, `cabinets`, `medications`, `inventory`, `access_l
   - `esp32` may write `scan`, `kamera`, `klima` and only read `svar`.
   - `pi-bridge` may write scans/events and read `svar` and `config/#`.
   - `server` (scan_handler) is the only one allowed to write `svar`.
-- **Firewall (Azure NSG):** 8883 open, 22, 80 and 443 only from our admin IPs.
-- **Log page:** HTTPS with the server certificate from our CA, and login (nginx basic auth, `nginx/htpasswd`, not in git). HTTP redirects to HTTPS. The log shows who took which medicine, which is health data under GDPR.
+- **Firewall (Azure NSG):** 8883 open, 22 and 80 only from our admin IPs.
 - **Secrets** (`.env`, password files, keys, `terraform.tfvars`, Terraform state) are never in git. Terraform reads them from `var.secrets_dir`.
 
 Tested: wrong password, unknown user and no login are all refused with `Connection Refused: not authorised`. An unknown card gets `granted: false`. The `esp32` user cannot publish on `svar`.
@@ -63,7 +62,7 @@ Tested: wrong password, unknown user and no login are all refused with `Connecti
 
 Terraform runs in Azure Cloud Shell (the school account blocks `az login` from WSL).
 
-1. Put these files in a folder outside git (`secrets_dir`): `.env`, `passwordfile`, `htpasswd`, `ca.crt`, `server.crt`, `server.key`. Make `htpasswd` with `printf 'medskab:%s\n' "$(openssl passwd -apr1)" > htpasswd`.
+1. Put these files in a folder outside git (`secrets_dir`): `.env`, `passwordfile`, `ca.crt`, `server.crt`, `server.key`.
 2. Create `terraform/terraform.tfvars`:
    ```hcl
    admin_ssh_ips  = ["<your-ip>/32"]
@@ -106,7 +105,7 @@ Send a scan and watch the reply (as users from your own password file):
 mosquitto_sub -h <host> -p 8883 --cafile ca.crt -u pi-bridge -P <pw> -t medicinskab/svar -v
 mosquitto_pub -h <host> -p 8883 --cafile ca.crt -u pi-bridge -P <pw> -t medicinskab/scan -m '{"id":"t1","card":"01:02:03:04"}'
 ```
-`01:02:03:04` is an active test card and gives `granted: true`. An unknown card gives `false`. The log page is at `https://<host>/` (login required).
+`01:02:03:04` is an active test card and gives `granted: true`. An unknown card gives `false`. The log page is at `http://<host>/`.
 
 ## Known issues / next steps
 
@@ -115,5 +114,5 @@ mosquitto_pub -h <host> -p 8883 --cafile ca.crt -u pi-bridge -P <pw> -t medicins
 - Put the real card UIDs into `rfid_cards`.
 - Nothing writes to `dispensing_logs` yet. That needs the camera's recognition result.
 - Offline fallback on the Pi when Azure can't be reached.
-- The log page uses one shared login. Real use needs a login per user and roles.
+- No HTTPS on the log page yet (port 80 is limited to our IPs).
 - `tests/e2e.spec.ts` (Playwright) and the Prometheus/Grafana services are left over from the earlier LEMP assignment and don't match this stack.

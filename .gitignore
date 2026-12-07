@@ -19,4 +19,3 @@ secrets/
 pi/bridge.conf
 pi/passwd
 pi/acl
-nginx/htpasswd

@@ -48,18 +48,6 @@ resource "azurerm_network_security_group" "medskab" {
   }
 
   security_rule {
-    name                       = "Allow-HTTPS-AdminOnly"
-    priority                   = 105
-    direction                  = "Inbound"
-    access                     = "Allow"
-    protocol                   = "Tcp"
-    source_port_range          = "*"
-    destination_port_range     = "443"
-    source_address_prefixes    = var.admin_ssh_ips
-    destination_address_prefix = "*"
-  }
-
-  security_rule {
     name                       = "Allow-SSH-AdminOnly"
     priority                   = 110
     direction                  = "Inbound"
@@ -165,6 +153,5 @@ locals {
     ca_crt_b64       = base64encode(file("${var.secrets_dir}/ca.crt"))
     server_crt_b64   = base64encode(file("${var.secrets_dir}/server.crt"))
     server_key_b64   = base64encode(file("${var.secrets_dir}/server.key"))
-    htpasswd_b64     = base64encode(file("${var.secrets_dir}/htpasswd"))
   })
 }
