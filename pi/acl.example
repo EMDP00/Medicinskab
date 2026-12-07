@@ -1,0 +1,8 @@
+user esp32
+topic write medicinskab/scan
+topic write medicinskab/kamera
+topic write medicinskab/klima
+topic read medicinskab/svar
+
+user pi-local
+topic readwrite medicinskab/#

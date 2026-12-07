@@ -16,3 +16,6 @@ mosquitto/config/aclfile
 terraform.tfvars
 *.auto.tfvars
 secrets/
+pi/bridge.conf
+pi/passwd
+pi/acl
