@@ -29,7 +29,7 @@ write_files:
 
 runcmd:
   - systemctl enable --now docker
-  - git clone --depth 1 --branch v0.2 https://github.com/EMDP00/Medicinskab.git /opt/medskab
+  - git clone --depth 1 --branch v0.3 https://github.com/EMDP00/Medicinskab.git /opt/medskab
   - cp /opt/secrets/.env /opt/medskab/.env
   - cp /opt/medskab/mosquitto/config/aclfile.example /opt/medskab/mosquitto/config/aclfile
   - cp /opt/secrets/passwordfile /opt/medskab/mosquitto/config/passwordfile
@@ -37,4 +37,4 @@ runcmd:
   - cp /opt/secrets/ca.crt /opt/secrets/server.crt /opt/secrets/server.key /opt/medskab/mosquitto/config/certs/
   - chown 1883:1883 /opt/medskab/mosquitto/config/aclfile /opt/medskab/mosquitto/config/passwordfile /opt/medskab/mosquitto/config/certs/server.key
   - chmod 600 /opt/medskab/mosquitto/config/aclfile /opt/medskab/mosquitto/config/passwordfile /opt/medskab/mosquitto/config/certs/server.key
-  - cd /opt/medskab && docker compose up -d --build mqtt db scan-handler
+  - cd /opt/medskab && docker compose up -d --build mqtt db scan-handler api nginx
