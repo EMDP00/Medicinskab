@@ -80,7 +80,7 @@ Terraform runs in Azure Cloud Shell (the school account blocks `az login` from W
    terraform apply tfplan
    ```
 
-cloud-init installs Docker, clones the tag set in `cloud-init.tftpl` (now `v0.3`), copies the secrets in place and starts `mqtt db scan-handler api nginx`.
+cloud-init installs Docker, clones the tag set in `cloud-init.tftpl` (now `v0.4`), copies the secrets in place and starts `mqtt db scan-handler api nginx`.
 
 **Updating a running VM:** `custom_data` is in `ignore_changes`, so Terraform won't rebuild the VM when cloud-init changes. Update it over SSH instead:
 ```

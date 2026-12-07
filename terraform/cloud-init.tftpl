@@ -33,7 +33,7 @@ write_files:
 
 runcmd:
   - systemctl enable --now docker
-  - git clone --depth 1 --branch v0.3 https://github.com/EMDP00/Medicinskab.git /opt/medskab
+  - git clone --depth 1 --branch v0.4 https://github.com/EMDP00/Medicinskab.git /opt/medskab
   - cp /opt/secrets/.env /opt/medskab/.env
   - cp /opt/medskab/mosquitto/config/aclfile.example /opt/medskab/mosquitto/config/aclfile
   - cp /opt/secrets/passwordfile /opt/medskab/mosquitto/config/passwordfile
