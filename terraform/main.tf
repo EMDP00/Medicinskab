@@ -165,5 +165,6 @@ locals {
     ca_crt_b64       = base64encode(file("${var.secrets_dir}/ca.crt"))
     server_crt_b64   = base64encode(file("${var.secrets_dir}/server.crt"))
     server_key_b64   = base64encode(file("${var.secrets_dir}/server.key"))
+    htpasswd_b64     = base64encode(file("${var.secrets_dir}/htpasswd"))
   })
 }

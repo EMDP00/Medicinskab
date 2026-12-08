@@ -27,10 +27,16 @@ write_files:
     permissions: "0600"
     content: ${server_key_b64}
 
+  - path: /opt/secrets/htpasswd
+    encoding: b64
+    permissions: "0644"
+    content: ${htpasswd_b64}
+
 runcmd:
   - systemctl enable --now docker
-  - git clone --depth 1 --branch v0.3 https://github.com/EMDP00/Medicinskab.git /opt/medskab
+  - git clone --depth 1 --branch v0.4 https://github.com/EMDP00/Medicinskab.git /opt/medskab
   - cp /opt/secrets/.env /opt/medskab/.env
+  - cp /opt/secrets/htpasswd /opt/medskab/nginx/htpasswd
   - cp /opt/medskab/mosquitto/config/aclfile.example /opt/medskab/mosquitto/config/aclfile
   - cp /opt/secrets/passwordfile /opt/medskab/mosquitto/config/passwordfile
   - mkdir -p /opt/medskab/mosquitto/config/certs
