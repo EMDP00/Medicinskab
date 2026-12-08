@@ -62,7 +62,7 @@ Tested: wrong password, unknown user and no login are all refused with `Connecti
 
 Terraform runs in Azure Cloud Shell (the school account blocks `az login` from WSL).
 
-1. Put these files in a folder outside git (`secrets_dir`): `.env`, `passwordfile`, `ca.crt`, `server.crt`, `server.key`.
+1. Put these files in a folder outside git (`secrets_dir`): `.env`, `passwordfile`, `htpasswd`, `ca.crt`, `server.crt`, `server.key`.
 2. Create `terraform/terraform.tfvars`:
    ```hcl
    admin_ssh_ips  = ["<your-ip>/32"]
