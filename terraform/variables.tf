@@ -11,7 +11,7 @@ variable "ssh_public_key" {
 variable "vm_size" {
   description = "Azure VM-størrelse."
   type        = string
-  default     = "Standard_B2s"
+  default     = "Standard_B2s_v2"
 }
 
 variable "dns_label" {

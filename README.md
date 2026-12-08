@@ -69,7 +69,7 @@ Terraform runs in Azure Cloud Shell (the school account blocks `az login` from W
    ssh_public_key = "ssh-ed25519 AAAA..."
    dns_label      = "medskab-lek"
    secrets_dir    = "/home/<user>/secrets"
-   vm_size        = "Standard_B2als_v2"
+   vm_size        = "Standard_B2s_v2"
    ```
 3. Run:
    ```
