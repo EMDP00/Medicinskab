@@ -10,5 +10,6 @@ cleansession false
 topic medicinskab/scan out 0
 topic medicinskab/klima out 0
 topic medicinskab/events out 1
+topic medicinskab/kamera out 1
 topic medicinskab/svar in 0
 topic medicinskab/config/# in 1

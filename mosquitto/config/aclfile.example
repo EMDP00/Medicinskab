@@ -2,6 +2,7 @@ user pi-bridge
 topic write medicinskab/scan
 topic write medicinskab/klima
 topic write medicinskab/events
+topic write medicinskab/kamera
 topic read medicinskab/svar
 topic read medicinskab/config/#
 
