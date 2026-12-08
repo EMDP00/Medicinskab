@@ -33,7 +33,7 @@ The ESP32 resends a scan with the same `id` if no reply arrives. `scan_id` is `U
 | `app/index.html` | Log page: access log and dispensing log, refreshed every 10 s |
 | `database.sql` | MariaDB schema (3NF) and test data, run on an empty `db_data` volume |
 | `mosquitto/config/` | Server broker: TLS on 8883, login required, ACL (`aclfile.example`) |
-| `pi/` | Pi broker: TLS listener for the ESP32, ACL and bridge to Azure (`*.example`) |
+| `pi/` | Pi broker: TLS listener for the ESP32, ACL and bridge to Azure (`*.example`), and the camera programs `kamera_auto.py`, `kamera_mqtt.py`, `medskab-kamera.service` |
 | `nginx/` | Serves the log page and proxies `/api/` to Flask |
 | `terraform/` | Azure resources and cloud-init |
 | `docker-compose.yml` | All services |
@@ -51,9 +51,10 @@ Tables: `users`, `rfid_cards`, `cabinets`, `medications`, `inventory`, `access_l
 - **MQTT over TLS** on port 8883 with our own CA. Port 1883 is only reachable inside Docker (server) or on `127.0.0.1` (Pi).
 - **Login per device** (`allow_anonymous false`) and an **ACL per user**:
   - `esp32` may write `scan`, `klima` and only read `svar`.
-  - `pi-bridge` may write scans/events and read `svar` and `config/#`.
+  - `pi-bridge` may write scans, kamera and events, read `svar` and `config/#`.
+  - `pi-local` (camera program, only from `127.0.0.1` on the Pi) may read `svar` and write `kamera`.
   - `server` (scan_handler) is the only one allowed to write `svar`.
-- **Firewall (Azure NSG):** 8883 open, 22 and 80 only from our admin IPs.
+- **Firewall (Azure NSG):** 8883 open, 22, 80 and 443 only from our admin IPs.
 - **Secrets** (`.env`, password files, keys, `terraform.tfvars`, Terraform state) are never in git. Terraform reads them from `var.secrets_dir`.
 
 Tested: wrong password, unknown user and no login are all refused with `Connection Refused: not authorised`. An unknown card gets `granted: false`. The `esp32` user cannot publish on `svar`.
@@ -93,6 +94,15 @@ sudo docker compose up -d --build <services>
 
 Copy `pi/medskab.conf` to `/etc/mosquitto/conf.d/`, `pi/acl.example` to `/etc/mosquitto/acl` and `pi/bridge.conf.example` to `/etc/mosquitto/conf.d/bridge.conf` (fill in the `pi-bridge` password). The Pi's certificate `pi.crt` is issued by our CA and must have the Pi's fixed IP in its SAN.
 
+### Camera (on the Pi)
+`kamera_auto.py` listens on the local `medicinskab/svar`. On `"granted": true` it waits 12 s, takes pictures with Kerim's recognition (`inventory_v5_safe.py`, not in this repo) and compares with the last known state. A change is sent on `medicinskab/kamera` as `{"medicin": "Medicinkasse", "aendring": -1}`, an unconfirmed result as `{"usikker": true}`. The bridge forwards it, and `scan_handler` saves it in `dispensing_logs` on the user of the last granted scan (within 5 min) or as an event.
+
+Install: copy `kamera_auto.py` and `kamera_mqtt.py` to `~/medicinskab/scripts`, put the `pi-local` password in `~/.medskab_mqtt` (chmod 600), then:
+```
+sudo cp pi/medskab-kamera.service /etc/systemd/system/
+sudo systemctl enable --now medskab-kamera
+```
+
 ## Run and test locally
 
 ```
@@ -105,14 +115,9 @@ Send a scan and watch the reply (as users from your own password file):
 mosquitto_sub -h <host> -p 8883 --cafile ca.crt -u pi-bridge -P <pw> -t medicinskab/svar -v
 mosquitto_pub -h <host> -p 8883 --cafile ca.crt -u pi-bridge -P <pw> -t medicinskab/scan -m '{"id":"t1","card":"01:02:03:04"}'
 ```
-`01:02:03:04` is an active test card and gives `granted: true`. An unknown card gives `false`. The log page is at `http://<host>/`.
+`01:02:03:04` is an active test card and gives `granted: true`. An unknown card gives `false`. The log page is at `https://<host>/`.
 
 ## Known issues / next steps
 
-- Move the broker from the test container in WSL onto the Pi, give the Pi a fixed IP and reissue `pi.crt`.
-- ESP32 MODE 2: TLS with `ca.crt`, port 8883, NTP and reconnect.
-- Put the real card UIDs into `rfid_cards`.
-- Nothing writes to `dispensing_logs` yet. That needs the camera's recognition result.
 - Offline fallback on the Pi when Azure can't be reached.
-- No HTTPS on the log page yet (port 80 is limited to our IPs).
 - `tests/e2e.spec.ts` (Playwright) and the Prometheus/Grafana services are left over from the earlier LEMP assignment and don't match this stack.
