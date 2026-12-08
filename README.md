@@ -50,7 +50,7 @@ Tables: `users`, `rfid_cards`, `cabinets`, `medications`, `inventory`, `access_l
 
 - **MQTT over TLS** on port 8883 with our own CA. Port 1883 is only reachable inside Docker (server) or on `127.0.0.1` (Pi).
 - **Login per device** (`allow_anonymous false`) and an **ACL per user**:
-  - `esp32` may write `scan`, `kamera`, `klima` and only read `svar`.
+  - `esp32` may write `scan`, `klima` and only read `svar`.
   - `pi-bridge` may write scans/events and read `svar` and `config/#`.
   - `server` (scan_handler) is the only one allowed to write `svar`.
 - **Firewall (Azure NSG):** 8883 open, 22 and 80 only from our admin IPs.
@@ -79,7 +79,7 @@ Terraform runs in Azure Cloud Shell (the school account blocks `az login` from W
    terraform apply tfplan
    ```
 
-cloud-init installs Docker, clones the tag set in `cloud-init.tftpl` (now `v0.3`), copies the secrets in place and starts `mqtt db scan-handler api nginx`.
+cloud-init installs Docker, clones the tag set in `cloud-init.tftpl` (now `v0.5`), copies the secrets in place and starts `mqtt db scan-handler api nginx`.
 
 **Updating a running VM:** `custom_data` is in `ignore_changes`, so Terraform won't rebuild the VM when cloud-init changes. Update it over SSH instead:
 ```
