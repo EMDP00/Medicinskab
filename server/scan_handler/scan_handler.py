@@ -18,6 +18,10 @@ CABINET_ID = int(os.getenv("CABINET_ID", "1"))
 
 SCAN_TOPIC = "medicinskab/scan"
 REPLY_TOPIC = "medicinskab/svar"
+CAMERA_TOPIC = "medicinskab/kamera"
+
+# Kameraresultatet kobles til den bruger, der sidst fik adgang inden for så mange minutter.
+LINK_MINUTES = int(os.getenv("CAMERA_LINK_MINUTES", "5"))
 
 
 def get_db_connection():
@@ -82,16 +86,96 @@ def decide(scan_id, card):
         connection.close()
 
 
+def find_last_user(cursor):
+    # Brugeren bag det seneste godkendte scan på skabet.
+    cursor.execute(
+        """
+        SELECT c.user_id
+        FROM access_logs a
+        JOIN rfid_cards c ON c.card_uid = a.card_uid
+        WHERE a.cabinet_id = %s AND a.granted = TRUE
+          AND a.created_at >= NOW() - INTERVAL %s MINUTE
+        ORDER BY a.created_at DESC
+        LIMIT 1
+        """,
+        (CABINET_ID, LINK_MINUTES),
+    )
+    row = cursor.fetchone()
+    return None if row is None else row[0]
+
+
+def log_event(cursor, event_type, description):
+    cursor.execute(
+        "INSERT INTO events (event_type, description) VALUES (%s, %s)",
+        (event_type, description),
+    )
+
+
+def handle_camera(data):
+    """Gemmer kameraets resultat. Kaster en undtagelse ved databasefejl."""
+    connection = get_db_connection()
+    try:
+        with connection.cursor() as cursor:
+            if data.get("usikker") is True:
+                log_event(cursor, "kamera_usikker",
+                          "Kameraet kunne ikke bekræfte indholdet. Manuel kontrol påkrævet.")
+                print("Camera: uncertain, logged as event")
+                return
+
+            name = data.get("medicin")
+            change = data.get("aendring")
+            if not isinstance(name, str) or isinstance(change, bool) or change not in (-1, 1):
+                print(f"Ignoring camera message: invalid medicin/aendring: {data!r}")
+                return
+
+            cursor.execute("SELECT id FROM medications WHERE name = %s", (name,))
+            medication = cursor.fetchone()
+            if medication is None:
+                print(f"Ignoring camera message: unknown medicin {name!r}")
+                return
+
+            user_id = find_last_user(cursor)
+            if user_id is None:
+                log_event(cursor, "kamera_uden_bruger",
+                          f"{name} ændret ({change:+d}) uden godkendt scan. Manuel kontrol påkrævet.")
+                print(f"Camera: {name} {change:+d} without a recent scan, logged as event")
+                return
+
+            # Udtaget (-1) gemmes som antal 1, afleveret (+1) som antal -1.
+            cursor.execute(
+                """
+                INSERT INTO dispensing_logs
+                    (user_id, cabinet_id, medication_id, quantity, camera_verified)
+                VALUES (%s, %s, %s, %s, TRUE)
+                """,
+                (user_id, CABINET_ID, medication[0], -change),
+            )
+            print(f"Camera: user {user_id} {name} {change:+d}")
+    finally:
+        connection.close()
+
+
 def on_connect(client, userdata, flags, reason_code, properties):
     print(f"Connected to MQTT with code {reason_code}")
     client.subscribe(SCAN_TOPIC)
+    client.subscribe(CAMERA_TOPIC)
 
 
 def on_message(client, userdata, message):
     try:
         data = json.loads(message.payload.decode("utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError):
-        print("Ignoring scan: payload is not valid JSON")
+        print("Ignoring message: payload is not valid JSON")
+        return
+
+    if message.topic == CAMERA_TOPIC:
+        if not isinstance(data, dict):
+            print(f"Ignoring camera message: {data!r}")
+            return
+        try:
+            handle_camera(data)
+        except pymysql.MySQLError as error:
+            print(f"Database error, camera message not saved: {error}")
         return
 
     scan_id = data.get("id") if isinstance(data, dict) else None

@@ -109,3 +109,8 @@ INSERT INTO rfid_cards (user_id, card_uid) VALUES
     (1, '01:02:03:04'),
     (2, '11:22:33:44'),
     (3, 'C0:FF:EE:99');
+
+-- De to genstande, som kameramodellen genkender (navnene skal matche OBJECTS på Pi'en).
+INSERT INTO medications (name, unit) VALUES
+    ('Medicinkasse', 'stk'),
+    ('Medicinbeholder', 'stk');
