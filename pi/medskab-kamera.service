@@ -1,5 +1,5 @@
 [Unit]
-Description=Medicinskab kamera (automatisk ved godkendt scan)
+Description=Medicinskab kamera (styret af laaget via BEFORE/AFTER)
 After=network-online.target mosquitto.service
 Wants=network-online.target
 
