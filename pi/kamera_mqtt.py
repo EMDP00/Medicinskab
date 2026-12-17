@@ -26,8 +26,22 @@ def report(old_status, new_status):
     for index, name in enumerate(OBJECTS):
         change = int(new_status[index]) - int(old_status[index])
         if change != 0:
-            send({"medicin": name, "aendring": change})
+            payload = {"medicin": name, "aendring": change}
+            if scan_id:
+                payload["id"] = scan_id
+            send(payload)
 
 
-def report_uncertain():
-    send({"usikker": True})
+def report_uncertain(scan_id=None):
+    payload = {"usikker": True}
+    if scan_id:
+        payload["id"] = scan_id
+    send(payload)
+
+
+def report_correction(old_status, new_status, scan_id):
+    # Skabet så anderledes ud end husket: forrige besøg blev registreret forkert.
+    for index, name in enumerate(OBJECTS):
+        change = int(new_status[index]) - int(old_status[index])
+        if change != 0:
+            send({"id": scan_id, "korrektion": True, "medicin": name, "aendring": change})
