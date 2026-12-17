@@ -21,7 +21,7 @@ def send(payload):
         print(f"Kunne ikke sende til serveren: {error}")
 
 
-def report(old_status, new_status):
+def report(old_status, new_status, scan_id=None):
     # Én besked pr. genstand, der er ændret. "10" -> "00" = Medicinkasse udtaget.
     for index, name in enumerate(OBJECTS):
         change = int(new_status[index]) - int(old_status[index])
