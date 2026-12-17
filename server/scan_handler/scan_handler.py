@@ -100,6 +100,20 @@ def find_last_user(cursor):
     row = cursor.fetchone()
     return None if row is None else row[0]
 
+def find_user_by_scan(cursor, scan_id):
+    # Brugeren bag præcis dette scan, hvis det blev godkendt.
+    cursor.execute(
+        """
+        SELECT c.user_id
+        FROM access_logs a
+        JOIN rfid_cards c ON c.card_uid = a.card_uid
+        WHERE a.scan_id = %s AND a.granted = TRUE
+        """,
+        (scan_id,),
+    )
+    row = cursor.fetchone()
+    return None if row is None else row[0]
+
 
 def log_event(cursor, event_type, description):
     cursor.execute(
@@ -116,7 +130,7 @@ def handle_camera(data):
             # Kameraet var usikkert: ingen lagerændring, men personalet skal tjekke.
             if data.get("usikker") is True:
                 log_event(cursor, "kamera_usikker",
-                          "Kameraet kunne ikke bekræfte indholdet. Manuel kontrol påkrævet.")
+                          f"Kameraet kunne ikke bekræfte indholdet (scan {data.get('id')})." "Manuel kontrol påkrævet.")
                 print("Kamera: usikker, gemt som hændelse")
                 return
 
@@ -131,8 +145,20 @@ def handle_camera(data):
             if medication is None:
                 print(f"Ignorerer kamera-besked: ukendt medicin {name!r}")
                 return
+                        # Rettelse fra kameraet: forrige besøg blev registreret forkert.
+            # Gemmes kun som hændelse, aldrig på en bruger.
+            if data.get("korrektion") is True:
+                log_event(cursor, "kamera_korrektion",
+                          f"{name} rettet ({change:+d}) efter scan {data.get('id')}. "
+                          "Kontrollér lageret.")
+                print(f"Kamera: korrektion {name} {change:+d}")
+                return
 
-            user_id = find_last_user(cursor)
+            scan_id = data.get("id")
+            if isinstance(scan_id, str):
+                user_id = finde_user_by_scan(cursor, scan_id)
+            else:
+                user_id = find_last_user(cursor)
             if user_id is None:
                 log_event(cursor, "kamera_uden_bruger",
                           f"{name} ændret ({change:+d}) uden godkendt scan. Manuel kontrol påkrævet.")
