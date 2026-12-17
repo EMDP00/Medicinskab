@@ -25,7 +25,7 @@
   <section>
     <h2>Udtagninger – hvem har taget hvad</h2>
     <table>
-      <thead><tr><th>Tid</th><th>Bruger</th><th>Medicin</th><th>Antal</th><th>Kamera bekræftet</th><th>Skab</th></tr></thead>
+      <thead><tr><th>Tid</th><th>Bruger</th><th>Medicin</th><th>Ændring</th><th>Kamera bekræftet</th><th>Skab</th></tr></thead>
       <tbody id="udtagninger"></tbody>
     </table>
   </section>
@@ -85,7 +85,7 @@
         udfyld("udtagninger", udtagninger.map(u => {
           const tr = document.createElement("tr");
           tr.append(celle(tid(u.tid)), celle(u.bruger), celle(u.medicin),
-                    celle(u.antal + " " + u.enhed), janej(u.kamera_bekraeftet), celle(u.skab));
+                    celle((u.antal > 0 ? "-" : "+") + Math.abs(u.antal) + " " + u.enhed), janej(u.kamera_bekraeftet), celle(u.skab));
           return tr;
         }), 6, "Ingen udtagninger registreret endnu.");
 
