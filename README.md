@@ -50,9 +50,9 @@ Tables: `users`, `rfid_cards`, `cabinets`, `medications`, `inventory`, `access_l
 
 - **MQTT over TLS** on port 8883 with our own CA. Port 1883 is only reachable inside Docker (server) or on `127.0.0.1` (Pi).
 - **Login per device** (`allow_anonymous false`) and an **ACL per user**:
-  - `esp32` may write `scan`, `klima` and only read `svar`.
+  - `esp32` (on the Pi) may write `scan`, `klima` and `kamera` (lid events) and only read `svar`.
   - `pi-bridge` may write scans, kamera and events, read `svar` and `config/#`.
-  - `pi-local` (camera program, only from `127.0.0.1` on the Pi) may read `svar` and write `kamera`.
+  - `pi-local` (camera program, only from `127.0.0.1` on the Pi) may read and write `medicinskab/#`.
   - `server` (scan_handler) is the only one allowed to write `svar`.
 - **Firewall (Azure NSG):** 8883 open, 22, 80 and 443 only from our admin IPs.
 - **Secrets** (`.env`, password files, keys, `terraform.tfvars`, Terraform state) are never in git. Terraform reads them from `var.secrets_dir`.
@@ -80,7 +80,7 @@ Terraform runs in Azure Cloud Shell (the school account blocks `az login` from W
    terraform apply tfplan
    ```
 
-cloud-init installs Docker, clones the tag set in `cloud-init.tftpl` (now `v0.5`), copies the secrets in place and starts `mqtt db scan-handler api nginx`.
+cloud-init installs Docker, clones the tag set in `cloud-init.tftpl` (now `v0.6`), copies the secrets in place and starts `mqtt db scan-handler api nginx`.
 
 **Updating a running VM:** `custom_data` is in `ignore_changes`, so Terraform won't rebuild the VM when cloud-init changes. Update it over SSH instead:
 ```
@@ -95,7 +95,14 @@ sudo docker compose up -d --build <services>
 Copy `pi/medskab.conf` to `/etc/mosquitto/conf.d/`, `pi/acl.example` to `/etc/mosquitto/acl` and `pi/bridge.conf.example` to `/etc/mosquitto/conf.d/bridge.conf` (fill in the `pi-bridge` password). The Pi's certificate `pi.crt` is issued by our CA and must have the Pi's fixed IP in its SAN.
 
 ### Camera (on the Pi)
-`kamera_auto.py` listens on the local `medicinskab/svar`. On `"granted": true` it waits 12 s, takes pictures with Kerim's recognition (`inventory_v5_safe.py`, not in this repo) and compares with the last known state. A change is sent on `medicinskab/kamera` as `{"medicin": "Medicinkasse", "aendring": -1}`, an unconfirmed result as `{"usikker": true}`. The bridge forwards it, and `scan_handler` saves it in `dispensing_logs` on the user of the last granted scan (within 5 min) or as an event.
+The camera is controlled by the lid. When the lid opens after a granted scan, the ESP32 sends `{"id": <scan id>, "event": "BEFORE"}` on `medicinskab/kamera`, and `{"id": <scan id>, "event": "AFTER"}` when it closes. `kamera_auto.py` listens on the local broker and takes pictures with Kerim's recognition (`inventory_v5_safe.py`, not in this repo) in a loop while the lid is open. A status counts as confirmed after two equal pictures.
+
+- Every confirmed change is sent at once with the scan id, e.g. `{"id": "...", "medicin": "Medicinkasse", "aendring": -1}`. Taking an item out and putting it back in the same visit gives -1 and +1 on one login.
+- A picture that was still being taken when the lid closed can be dark, so it is not trusted. If it shows something new, `{"usikker": true, "id": "..."}` is sent. The same happens if nothing was confirmed during the whole visit.
+- The first confirmed status after the lid opens is a check of the previous visit. If it differs from the remembered status, a correction is sent for the previous scan: `{"id": <previous scan id>, "korrektion": true, "medicin": ..., "aendring": ...}`.
+- The last status and scan id are kept in `~/.medskab_status.json`, so they survive a restart (default `"11"` = both items present).
+
+`scan_handler` saves a change in `dispensing_logs` on the user of exactly that scan id (granted scans only). A message without an id falls back to the last granted scan within 5 min. An unknown id is saved as an event `kamera_uden_bruger`, `usikker` as `kamera_usikker`, and a correction only as an event `kamera_korrektion` (check the stock), never in `dispensing_logs`. The log page shows a removal as -1 and a return as +1.
 
 Install: copy `kamera_auto.py` and `kamera_mqtt.py` to `~/medicinskab/scripts`, put the `pi-local` password in `~/.medskab_mqtt` (chmod 600), then:
 ```
