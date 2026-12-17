@@ -130,7 +130,7 @@ def handle_camera(data):
             # Kameraet var usikkert: ingen lagerændring, men personalet skal tjekke.
             if data.get("usikker") is True:
                 log_event(cursor, "kamera_usikker",
-                          f"Kameraet kunne ikke bekræfte indholdet (scan {data.get('id')})." "Manuel kontrol påkrævet.")
+                          f"Kameraet kunne ikke bekræfte indholdet (scan {data.get('id')}). " "Manuel kontrol påkrævet.")
                 print("Kamera: usikker, gemt som hændelse")
                 return
 
@@ -145,7 +145,7 @@ def handle_camera(data):
             if medication is None:
                 print(f"Ignorerer kamera-besked: ukendt medicin {name!r}")
                 return
-                        # Rettelse fra kameraet: forrige besøg blev registreret forkert.
+            # Rettelse fra kameraet: forrige besøg blev registreret forkert.
             # Gemmes kun som hændelse, aldrig på en bruger.
             if data.get("korrektion") is True:
                 log_event(cursor, "kamera_korrektion",
@@ -156,7 +156,7 @@ def handle_camera(data):
 
             scan_id = data.get("id")
             if isinstance(scan_id, str):
-                user_id = finde_user_by_scan(cursor, scan_id)
+                user_id = find_user_by_scan(cursor, scan_id)
             else:
                 user_id = find_last_user(cursor)
             if user_id is None:
